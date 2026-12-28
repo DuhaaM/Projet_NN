@@ -1,0 +1,23 @@
+film_9img : 227393 paramètres, 10000 itérations, lots de 16
+validation, références : entrée 23.35 dB | filtre gaussien 23.72 dB | médiane 24.07 dB
+it    500 | perte 0.03605 | val 27.39 dB | 11.0 min, reste ~208.2 min  <- meilleur, sauvegardé
+it   1000 | perte 0.01794 | val 28.74 dB | 21.8 min, reste ~196.2 min  <- meilleur, sauvegardé
+it   1500 | perte 0.01475 | val 28.52 dB | 32.8 min, reste ~185.9 min
+it   2000 | perte 0.01404 | val 29.69 dB | 43.7 min, reste ~174.6 min  <- meilleur, sauvegardé
+it   2500 | perte 0.01286 | val 29.47 dB | 54.5 min, reste ~163.5 min
+it   3000 | perte 0.01226 | val 29.21 dB | 65.3 min, reste ~152.4 min
+it   3500 | perte 0.01119 | val 29.72 dB | 76.2 min, reste ~141.4 min  <- meilleur, sauvegardé
+it   4000 | perte 0.01111 | val 30.03 dB | 87.0 min, reste ~130.5 min  <- meilleur, sauvegardé
+it   4500 | perte 0.01029 | val 30.19 dB | 97.8 min, reste ~119.6 min  <- meilleur, sauvegardé
+it   5000 | perte 0.00957 | val 30.39 dB | 108.6 min, reste ~108.6 min  <- meilleur, sauvegardé
+it   5500 | perte 0.00947 | val 30.47 dB | 119.5 min, reste ~97.8 min  <- meilleur, sauvegardé
+it   6000 | perte 0.00878 | val 30.62 dB | 130.4 min, reste ~86.9 min  <- meilleur, sauvegardé
+it   6500 | perte 0.00851 | val 30.66 dB | 141.2 min, reste ~76.0 min  <- meilleur, sauvegardé
+it   7000 | perte 0.00785 | val 30.82 dB | 152.2 min, reste ~65.2 min  <- meilleur, sauvegardé
+it   7500 | perte 0.00753 | val 30.63 dB | 163.1 min, reste ~54.4 min
+it   8000 | perte 0.00724 | val 30.89 dB | 174.0 min, reste ~43.5 min  <- meilleur, sauvegardé
+it   8500 | perte 0.00725 | val 30.98 dB | 184.8 min, reste ~32.6 min  <- meilleur, sauvegardé
+it   9000 | perte 0.00713 | val 30.99 dB | 195.7 min, reste ~21.7 min  <- meilleur, sauvegardé
+it   9500 | perte 0.00696 | val 31.01 dB | 206.6 min, reste ~10.9 min  <- meilleur, sauvegardé
+it  10000 | perte 0.00691 | val 30.99 dB | 217.4 min, reste ~0.0 min
+meilleur PSNR de validation : 31.01 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_9img.npz

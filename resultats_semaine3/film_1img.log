@@ -1,0 +1,23 @@
+film_1img : 222785 paramètres, 10000 itérations, lots de 16
+validation, références : entrée 23.35 dB | filtre gaussien 23.72 dB | médiane 24.07 dB
+it    500 | perte 0.02781 | val 27.14 dB | 11.0 min, reste ~208.7 min  <- meilleur, sauvegardé
+it   1000 | perte 0.01687 | val 27.45 dB | 21.6 min, reste ~194.5 min  <- meilleur, sauvegardé
+it   1500 | perte 0.01401 | val 28.83 dB | 32.3 min, reste ~182.9 min  <- meilleur, sauvegardé
+it   2000 | perte 0.01269 | val 28.33 dB | 42.9 min, reste ~171.5 min
+it   2500 | perte 0.01154 | val 29.46 dB | 53.5 min, reste ~160.6 min  <- meilleur, sauvegardé
+it   3000 | perte 0.01165 | val 29.51 dB | 64.2 min, reste ~149.8 min  <- meilleur, sauvegardé
+it   3500 | perte 0.01112 | val 29.86 dB | 74.8 min, reste ~139.0 min  <- meilleur, sauvegardé
+it   4000 | perte 0.01093 | val 29.80 dB | 86.1 min, reste ~129.2 min
+it   4500 | perte 0.01004 | val 29.94 dB | 97.5 min, reste ~119.2 min  <- meilleur, sauvegardé
+it   5000 | perte 0.00947 | val 30.24 dB | 109.0 min, reste ~109.0 min  <- meilleur, sauvegardé
+it   5500 | perte 0.00919 | val 30.16 dB | 120.4 min, reste ~98.5 min
+it   6000 | perte 0.00934 | val 30.09 dB | 132.4 min, reste ~88.3 min
+it   6500 | perte 0.00902 | val 30.45 dB | 143.3 min, reste ~77.2 min  <- meilleur, sauvegardé
+it   7000 | perte 0.00852 | val 30.37 dB | 154.3 min, reste ~66.1 min
+it   7500 | perte 0.00835 | val 30.46 dB | 165.1 min, reste ~55.0 min  <- meilleur, sauvegardé
+it   8000 | perte 0.00809 | val 30.59 dB | 175.8 min, reste ~44.0 min  <- meilleur, sauvegardé
+it   8500 | perte 0.00825 | val 30.55 dB | 186.6 min, reste ~32.9 min
+it   9000 | perte 0.00812 | val 30.59 dB | 197.3 min, reste ~21.9 min  <- meilleur, sauvegardé
+it   9500 | perte 0.00790 | val 30.61 dB | 208.1 min, reste ~11.0 min  <- meilleur, sauvegardé
+it  10000 | perte 0.00789 | val 30.62 dB | 218.8 min, reste ~0.0 min  <- meilleur, sauvegardé
+meilleur PSNR de validation : 30.62 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_1img.npz

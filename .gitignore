@@ -1,0 +1,15 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Jupyter / R
+.ipynb_checkpoints/
+.virtual_documents/
+.Rhistory
+
+# Données volumineuses, régénérables (preparer_davis.py, Vidéos.py)
+davis/*.npy
+davis/*.zip
+videos_synthetiques/*.npy
+videos_synthetiques/video_*.gif
