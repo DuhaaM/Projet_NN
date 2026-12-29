@@ -37,10 +37,13 @@ SCENARIOS = {
 
 
 def vieillir(key, propre, scenario, lot=32):
-    """Vieillit le jeu par mini-lots (un tirage de paramètres par lot pour 'Tous défauts')."""
+    """Vieillit le jeu par mini-lots (un tirage de paramètres par lot pour 'Tous défauts').
+    Le tremblement est relatif à l'image centrale : dans le scénario 'Tremblement', elle est donc
+    déjà correcte, et le score mesure seulement si la méthode l'abîme. La correction du
+    tremblement lui-même se mesure à part, avec stabiliser.py."""
     params = SCENARIOS[scenario]
     f = jax.jit(random_film) if params is None else \
-        jax.jit(lambda k, x: degrade_film(k, x, **{**NEUTRE, **params}))
+        jax.jit(lambda k, x: degrade_film(k, x, recentrer=True, **{**NEUTRE, **params}))
     keys = jax.random.split(key, -(-len(propre) // lot))
     return jnp.concatenate([f(k, propre[i * lot:(i + 1) * lot]) for i, k in enumerate(keys)])
 

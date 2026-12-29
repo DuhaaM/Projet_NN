@@ -6,6 +6,7 @@
     python restaurer_video.py ma_video.mp4 --comparer      # avant | après côte à côte
     python restaurer_video.py videos_synthetiques/video_364.gif --taille 64 --vieillir --comparer
                                                            # vieillit d'abord une vidéo propre
+    python restaurer_video.py ma_video.mp4 --stabiliser    # corrige aussi le tremblement
 
 Par défaut, le résultat est écrit à côté de la vidéo : ma_video_restauree.mp4.
 Le modèle a appris sur des images 64x64 : les gifs de videos_synthetiques/ sont agrandis 4 fois,
@@ -136,6 +137,8 @@ def main():
     a.add_argument("--sortie", help="défaut : <video>_restauree.<ext>")
     a.add_argument("--comparer", action="store_true", help="écrit avant | après côte à côte")
     a.add_argument("--vieillir", action="store_true", help="ajoute d'abord des défauts synthétiques")
+    a.add_argument("--stabiliser", action="store_true",
+                   help="corrige le tremblement avant le réseau (charge toute la vidéo en mémoire)")
     a.add_argument("--graine", type=int, default=0, help="graine de --vieillir")
     a.add_argument("--taille", type=int, help="réduit le plus grand côté à cette taille (pixels)")
     a.add_argument("--max-images", type=int, help="ne traite que le début de la vidéo")
@@ -175,6 +178,16 @@ def main():
     if args.vieillir:
         images = vieillir_images(images, args.graine)
 
+    originales = None                                      # pour --comparer : avant stabilisation
+    if args.stabiliser:
+        from stabiliser import stabiliser
+        originales = list(images)
+        if not originales:
+            raise SystemExit("aucune image lue dans la vidéo")
+        images, corr, coupes = stabiliser(originales, [im @ LUM for im in originales])
+        print(f"stabilisation : {len(coupes)} plan(s), correction moyenne "
+              f"{np.abs(corr).mean():.2f} px, maximale {np.abs(corr).max():.2f} px", flush=True)
+
     ecrivain, faits, t0, affiche = None, 0, time.perf_counter(), 0.0
     try:
         for lot in par_lots(fenetres_glissantes(images, model.n_frames), args.lot):
@@ -184,10 +197,11 @@ def main():
             restaurees = np.asarray(predire(model, x))[:len(lot)]
             if ecrivain is None:
                 ecrivain = creer_sortie(sortie, fps)
-            for (im, f), r in zip(lot, restaurees):
+            for j, ((im, f), r) in enumerate(zip(lot, restaurees)):
                 # Correction de luminance ajoutée aux trois canaux : la teinte est conservée
                 r = im + (np.clip(r, 0, 1) - f[len(f) // 2][..., None])
-                ecrivain.append_data(en_octets(np.concatenate([im, r], 1) if args.comparer else r))
+                avant = im if originales is None else originales[faits + j]
+                ecrivain.append_data(en_octets(np.concatenate([avant, r], 1) if args.comparer else r))
             faits += len(lot)
             t = time.perf_counter() - t0
             if t - affiche > 5:

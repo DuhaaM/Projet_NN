@@ -87,12 +87,17 @@ def _translater(im, s):
 def degrade_film(key, x, p_dust=4e-4, dust_size=1.5, p_dark=0.7, p_hair=0.05,
                  grain=0.06, flicker=0.08, vignette=0.2,
                  p_scratch=0.5, n_scratch=3, max_shift=2.0,
-                 blur=1.0, fade=0.3, cast=0.05):
+                 blur=1.0, fade=0.3, cast=0.05, recentrer=False, renvoyer_decalages=False):
     """x : (B, T, H, W, C) propre dans [0, 1], C = 1 (gris) ou 3 (RGB) -> version 'vieille pellicule'.
 
     Tous les paramètres sauf n_scratch (nombre max de rayures, entier Python) peuvent être des
     scalaires tirés au hasard sous jit. Les intensités 'blur', 'fade', 'vignette' sont des maxima :
     la valeur effective est tirée par séquence entre 0 et ce maximum.
+
+    recentrer (booléen Python) : exprime le tremblement par rapport à l'image centrale T // 2, qui
+    ne bouge plus ; les voisines gardent les mêmes écarts entre elles. À utiliser quand la cible
+    est l'image centrale propre : sa position d'origine serait sinon impossible à deviner.
+    renvoyer_decalages : renvoie aussi les décalages (dy, dx) appliqués, de forme (B, T, 2).
 
     Ordre physique : prise de vue (flou) -> vieillissement chimique (couleurs) -> exposition
     (scintillement) -> pellicule (grain, saleté, poils, rayures) -> projection/numérisation
@@ -169,6 +174,8 @@ def degrade_film(key, x, p_dust=4e-4, dust_size=1.5, p_dark=0.7, p_hair=0.05,
     _, traj = jax.lax.scan(pas, eps[0], eps[1:])
     traj = jnp.concatenate([eps[:1], traj]).transpose(1, 0, 2)            # (B, T, 2)
     sh = jnp.clip(0.5 * max_shift * traj, -max_shift, max_shift)
+    if recentrer:
+        sh = sh - sh[:, T // 2:T // 2 + 1]
     y = jax.vmap(jax.vmap(_translater))(y, sh)
 
     # 9. vignettage / éclairage non uniforme de l'optique, fixe sur la séquence
@@ -176,4 +183,5 @@ def degrade_film(key, x, p_dust=4e-4, dust_size=1.5, p_dark=0.7, p_hair=0.05,
     r2 = ((yy - cy) ** 2 + (xx - cx) ** 2) / 0.5                           # 1 dans les coins
     y = y * (1 - vignette * seq(22)[:, None, None, None, None] * r2)
 
-    return jnp.clip(y, 0, 1)
+    y = jnp.clip(y, 0, 1)
+    return (y, sh) if renvoyer_decalages else y

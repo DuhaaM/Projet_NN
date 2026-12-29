@@ -1,0 +1,23 @@
+film_1img_recentre_davis : 222785 paramètres, 10000 itérations, lots de 16
+validation, références : entrée 23.06 dB | filtre gaussien 23.38 dB | médiane 20.36 dB
+it    500 | perte 0.06377 | val 23.47 dB | 27.5 min, reste ~522.9 min  <- meilleur, sauvegardé
+it   1000 | perte 0.05851 | val 24.08 dB | 55.6 min, reste ~500.2 min  <- meilleur, sauvegardé
+it   1500 | perte 0.05714 | val 24.36 dB | 83.1 min, reste ~471.1 min  <- meilleur, sauvegardé
+it   2000 | perte 0.05622 | val 24.55 dB | 110.5 min, reste ~442.1 min  <- meilleur, sauvegardé
+it   2500 | perte 0.05612 | val 24.41 dB | 137.6 min, reste ~412.9 min
+it   3000 | perte 0.05481 | val 24.02 dB | 164.8 min, reste ~384.6 min
+it   3500 | perte 0.05539 | val 24.33 dB | 192.7 min, reste ~357.9 min
+it   4000 | perte 0.05446 | val 24.99 dB | 219.9 min, reste ~329.9 min  <- meilleur, sauvegardé
+it   4500 | perte 0.05246 | val 25.11 dB | 247.0 min, reste ~301.9 min  <- meilleur, sauvegardé
+it   5000 | perte 0.05263 | val 25.35 dB | 274.1 min, reste ~274.1 min  <- meilleur, sauvegardé
+it   5500 | perte 0.05190 | val 25.24 dB | 301.4 min, reste ~246.6 min
+it   6000 | perte 0.05257 | val 25.26 dB | 328.5 min, reste ~219.0 min
+it   6500 | perte 0.05363 | val 25.17 dB | 355.5 min, reste ~191.4 min
+it   7000 | perte 0.05229 | val 25.51 dB | 382.6 min, reste ~164.0 min  <- meilleur, sauvegardé
+it   7500 | perte 0.05242 | val 25.56 dB | 409.6 min, reste ~136.5 min  <- meilleur, sauvegardé
+it   8000 | perte 0.05290 | val 25.52 dB | 436.8 min, reste ~109.2 min
+it   8500 | perte 0.05223 | val 25.27 dB | 463.9 min, reste ~81.9 min
+it   9000 | perte 0.05284 | val 25.40 dB | 491.0 min, reste ~54.6 min
+it   9500 | perte 0.05123 | val 25.50 dB | 518.1 min, reste ~27.3 min
+it  10000 | perte 0.05214 | val 25.46 dB | 540.7 min, reste ~0.0 min
+meilleur PSNR de validation : 25.56 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_1img_recentre_davis.npz

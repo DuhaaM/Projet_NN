@@ -51,9 +51,10 @@ def get_batch(key, data, B=16, T=5, P=64, augment=True):
 
 
 # --- 3. Vieillissement à la volée, intensités tirées au hasard (§3.3) ---------
-def random_film(key, x):
+def random_film(key, x, recentrer=True):
     """Applique degrade_film avec des paramètres différents à chaque appel (chaque lot),
-    pour que le modèle voie des films plus ou moins abîmés."""
+    pour que le modèle voie des films plus ou moins abîmés. Par défaut, le tremblement est relatif
+    à l'image centrale : c'est elle que le modèle doit restaurer, à la position où elle se trouve."""
     k = jax.random.split(key, 9)
     u = lambda i, lo, hi: jax.random.uniform(k[i], minval=lo, maxval=hi)
     return degrade_film(k[0], x,
@@ -64,7 +65,8 @@ def random_film(key, x):
                         flicker=u(5, 0.0, 0.15),
                         p_scratch=u(6, 0.0, 0.7),
                         max_shift=u(7, 0.0, 2.0),
-                        blur=u(8, 0.0, 1.2))
+                        blur=u(8, 0.0, 1.2),
+                        recentrer=recentrer)
 
 
 # --- Vérification rapide ------------------------------------------------------

@@ -10,6 +10,7 @@
 Options : --iters, --lot, --lr, --perte {l1,l2,huber}, --valider-tous-les.
 « film » et « comparer » acceptent aussi --donnees davis (vraies vidéos, voir preparer_davis.py) ;
 leurs fichiers de sortie portent alors le suffixe _davis, à côté des résultats synthétiques.
+Leurs fichiers portent aussi le suffixe _recentre (tremblement relatif à l'image centrale).
 Modèles, courbes et tableaux vont dans resultats_semaine3/.
 """
 import argparse, json, os, time
@@ -31,8 +32,10 @@ T_VIDEO = 20          # clean.npy n'a que 10 images par séquence : trop court p
 
 # --- Données ------------------------------------------------------------------
 def suffixe(args):
-    """Distingue les fichiers de sortie selon les données : rien pour les vidéos synthétiques."""
-    return "" if args.donnees == "synthetique" else f"_{args.donnees}"
+    """Distingue les fichiers de sortie. « _recentre » : tremblement relatif à l'image centrale ;
+    les fichiers film_* et comparaison* sans ce suffixe datent de l'ancien protocole, non comparable."""
+    return ("_recentre" if args.commande in ("film", "comparer") else "") + \
+        ("" if args.donnees == "synthetique" else f"_{args.donnees}")
 
 
 def charger_donnees(donnees="synthetique"):
