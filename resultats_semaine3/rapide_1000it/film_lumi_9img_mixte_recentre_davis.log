@@ -1,0 +1,7 @@
+film_lumi_9img_mixte_recentre_davis : 223459 paramètres, 1000 itérations, lots de 16
+validation, références : entrée 23.06 dB | filtre gaussien 23.38 dB | médiane 20.36 dB
+it    250 | perte 0.04158 | val 24.14 dB | 6.0 min, reste ~17.9 min  <- meilleur, sauvegardé
+it    500 | perte 0.03978 | val 24.22 dB | 11.8 min, reste ~11.8 min  <- meilleur, sauvegardé
+it    750 | perte 0.03926 | val 24.34 dB | 17.7 min, reste ~5.9 min  <- meilleur, sauvegardé
+it   1000 | perte 0.03816 | val 24.68 dB | 23.5 min, reste ~0.0 min  <- meilleur, sauvegardé
+meilleur PSNR de validation : 24.68 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_lumi_9img_mixte_recentre_davis.npz

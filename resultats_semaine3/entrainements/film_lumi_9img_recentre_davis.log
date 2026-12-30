@@ -1,0 +1,23 @@
+film_lumi_9img_recentre_davis : 223459 paramètres, 10000 itérations, lots de 16
+validation, références : entrée 23.06 dB | filtre gaussien 23.38 dB | médiane 20.36 dB
+it    500 | perte 0.04906 | val 24.82 dB | 11.5 min, reste ~219.3 min  <- meilleur, sauvegardé
+it   1000 | perte 0.04374 | val 25.56 dB | 22.8 min, reste ~205.1 min  <- meilleur, sauvegardé
+it   1500 | perte 0.04298 | val 25.91 dB | 34.0 min, reste ~192.5 min  <- meilleur, sauvegardé
+it   2000 | perte 0.04166 | val 26.33 dB | 45.2 min, reste ~180.6 min  <- meilleur, sauvegardé
+it   2500 | perte 0.04092 | val 26.35 dB | 56.4 min, reste ~169.1 min  <- meilleur, sauvegardé
+it   3000 | perte 0.04026 | val 26.35 dB | 67.6 min, reste ~157.7 min
+it   3500 | perte 0.03956 | val 26.51 dB | 78.8 min, reste ~146.3 min  <- meilleur, sauvegardé
+it   4000 | perte 0.03923 | val 27.22 dB | 90.0 min, reste ~134.9 min  <- meilleur, sauvegardé
+it   4500 | perte 0.03837 | val 27.21 dB | 101.1 min, reste ~123.6 min
+it   5000 | perte 0.03803 | val 27.38 dB | 112.4 min, reste ~112.4 min  <- meilleur, sauvegardé
+it   5500 | perte 0.03729 | val 27.45 dB | 123.6 min, reste ~101.1 min  <- meilleur, sauvegardé
+it   6000 | perte 0.03763 | val 27.29 dB | 135.0 min, reste ~90.0 min
+it   6500 | perte 0.03763 | val 27.51 dB | 146.2 min, reste ~78.7 min  <- meilleur, sauvegardé
+it   7000 | perte 0.03739 | val 27.52 dB | 157.4 min, reste ~67.5 min  <- meilleur, sauvegardé
+it   7500 | perte 0.03744 | val 27.59 dB | 168.7 min, reste ~56.2 min  <- meilleur, sauvegardé
+it   8000 | perte 0.03760 | val 27.58 dB | 179.9 min, reste ~45.0 min
+it   8500 | perte 0.03732 | val 27.61 dB | 191.1 min, reste ~33.7 min  <- meilleur, sauvegardé
+it   9000 | perte 0.03744 | val 27.60 dB | 202.3 min, reste ~22.5 min
+it   9500 | perte 0.03681 | val 27.62 dB | 213.5 min, reste ~11.2 min  <- meilleur, sauvegardé
+it  10000 | perte 0.03681 | val 27.62 dB | 224.7 min, reste ~0.0 min  <- meilleur, sauvegardé
+meilleur PSNR de validation : 27.62 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_lumi_9img_recentre_davis.npz

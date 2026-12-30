@@ -69,6 +69,39 @@ def random_film(key, x, recentrer=True):
                         recentrer=recentrer)
 
 
+P_INTACTE = 0.10      # part des séquences laissées intactes
+P_LEGERE = 0.20       # part des séquences peu abîmées
+
+
+def random_film_mixte(key, x, p_intacte=P_INTACTE, p_legere=P_LEGERE):
+    """Comme random_film, avec des séquences intactes ou peu abîmées, pour que le modèle apprenne
+    à ne pas toucher ce qui va bien. Intensités tirées par séquence (et non par lot) :
+    - intacte : aucun défaut, entrée = cible ;
+    - peu abîmée : chaque défaut n'est gardé qu'avec une probabilité 0,4, et tous sont atténués
+      d'un même facteur tiré dans [0,2 ; 1] ;
+    - les autres : mêmes plages que random_film.
+    Pour l'apprentissage seulement : validation et test gardent random_film."""
+    def une(cle, seq):
+        k = jax.random.split(cle, 13)
+        u = lambda i, lo, hi: jax.random.uniform(k[i], minval=lo, maxval=hi)
+        tirage = u(9, 0.0, 1.0)
+        garde = jax.random.bernoulli(k[10], 0.4, (7,)) * u(11, 0.2, 1.0)
+        # un facteur par défaut : saleté, grain, scintillement, rayures, tremblement, flou, vignettage
+        f = jnp.where(tirage < p_intacte, 0.0, jnp.where(tirage < p_intacte + p_legere, garde, 1.0))
+        return degrade_film(k[0], seq[None],
+                            p_dust=f[0] * u(1, 0.0, 1e-3),
+                            dust_size=u(2, 0.7, 2.5),
+                            p_hair=f[0] * u(3, 0.0, 0.1),
+                            grain=f[1] * u(4, 0.0, 0.1),
+                            flicker=f[2] * u(5, 0.0, 0.15),
+                            p_scratch=f[3] * u(6, 0.0, 0.7),
+                            max_shift=f[4] * u(7, 0.0, 2.0),
+                            blur=f[5] * u(8, 0.0, 1.2),
+                            vignette=f[6] * 0.2,           # 0,2 : valeur par défaut de degrade_film
+                            recentrer=True)[0]
+    return jax.vmap(une)(jax.random.split(key, len(x)), x)
+
+
 # --- Vérification rapide ------------------------------------------------------
 if __name__ == "__main__":
     import numpy as np

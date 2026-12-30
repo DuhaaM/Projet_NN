@@ -11,16 +11,17 @@ Options : --iters, --lot, --lr, --perte {l1,l2,huber}, --valider-tous-les.
 « film » et « comparer » acceptent aussi --donnees davis (vraies vidéos, voir preparer_davis.py) ;
 leurs fichiers de sortie portent alors le suffixe _davis, à côté des résultats synthétiques.
 Leurs fichiers portent aussi le suffixe _recentre (tremblement relatif à l'image centrale).
-Modèles, courbes et tableaux vont dans resultats_semaine3/.
+Dans resultats_semaine3/ : modèles .npz à la racine, surapprentissage et gaussien dans controles/,
+courbes des modèles « film » dans entrainements/, tableaux et figures de « comparer » dans comparaisons/.
 """
 import argparse, json, os, time
 import numpy as np
 import jax, jax.numpy as jnp
 import optax
 from flax import nnx
-from donnees import charger_et_decouper, get_batch, random_film, DOSSIER
+from donnees import charger_et_decouper, get_batch, random_film, random_film_mixte, DOSSIER
 from metriques import psnr
-from modele import StackCNN, nb_parametres, sauver, charger
+from modele import MODELES, StackCNN, nb_parametres, sauver, charger
 from references import (SCENARIOS, PSNR_MAX, fenetres, vieillir, evaluer, filtre_gaussien,
                         mediane_temporelle, ajuster_acp, acp_patchs)
 
@@ -28,6 +29,12 @@ SORTIE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "resultats_sem
 DAVIS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "davis", "clean_reel.npy")
 T_FILM = 9            # fenêtre vieillie donnée à TOUS les modèles 'film', même au CNN 1 image
 T_VIDEO = 20          # clean.npy n'a que 10 images par séquence : trop court pour des fenêtres de 9
+
+
+def chemin_sortie(dossier, fichier):
+    """Chemin d'un fichier de résultats dans un sous-dossier de SORTIE, créé au besoin."""
+    os.makedirs(os.path.join(SORTIE, dossier), exist_ok=True)
+    return os.path.join(SORTIE, dossier, fichier)
 
 
 # --- Données ------------------------------------------------------------------
@@ -145,7 +152,6 @@ def figure_surapprentissage(vieilli, propre, instantanes, pertes):
     vieillie | restaurée à plusieurs instants | propre | erreur |restaurée − propre| finale."""
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    os.makedirs(SORTIE, exist_ok=True)
     c = T_FILM // 2
     cible = propre[:, c]
 
@@ -157,7 +163,7 @@ def figure_surapprentissage(vieilli, propre, instantanes, pertes):
     ax.set(xlabel="itération", ylabel="perte", title="Surapprentissage d'un seul lot")
     ax.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(os.path.join(SORTIE, "surapprentissage_perte.png"), dpi=120)
+    fig.savefig(chemin_sortie("controles", "surapprentissage_perte.png"), dpi=120)
     plt.close(fig)
 
     erreur = [jnp.abs(jnp.clip(instantanes[max(instantanes)], 0, 1) - cible)]
@@ -180,7 +186,7 @@ def figure_surapprentissage(vieilli, propre, instantanes, pertes):
         for a in ax[r]:
             a.set_xticks([]); a.set_yticks([])
     fig.tight_layout()
-    chemin = os.path.join(SORTIE, "surapprentissage_images.png")
+    chemin = chemin_sortie("controles", "surapprentissage_images.png")
     fig.savefig(chemin, dpi=120)
     plt.close(fig)
     print("figures :", chemin, "et surapprentissage_perte.png")
@@ -228,9 +234,9 @@ def analyse_gaussien(args):
     lignes.append("| **Gain CNN − meilleure référence** | " + " | ".join(f"{g:+.2f}" for g in gain) + " |")
     tableau = "\n".join(lignes)
     print(tableau)
-    with open(os.path.join(SORTIE, "gaussien_psnr_sigma.md"), "w") as f:
+    with open(chemin_sortie("controles", "gaussien_psnr_sigma.md"), "w") as f:
         f.write(tableau + "\n")
-    with open(os.path.join(SORTIE, "gaussien_psnr_sigma.json"), "w") as f:
+    with open(chemin_sortie("controles", "gaussien_psnr_sigma.json"), "w") as f:
         json.dump({"sigma_255": niveaux, "psnr": res}, f, ensure_ascii=False, indent=1)
 
     import matplotlib; matplotlib.use("Agg")
@@ -242,7 +248,7 @@ def analyse_gaussien(args):
     ax.set(xlabel="σ du bruit (×1/255)", ylabel="PSNR (dB)", title="Test : PSNR en fonction du niveau de bruit")
     ax.grid(alpha=0.3); ax.legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(os.path.join(SORTIE, "gaussien_psnr_sigma.png"), dpi=120)
+    fig.savefig(chemin_sortie("controles", "gaussien_psnr_sigma.png"), dpi=120)
     plt.close(fig)
 
     # Exemples : une ligne par niveau de bruit, toujours la même fenêtre
@@ -270,9 +276,9 @@ def analyse_gaussien(args):
         for a in ax[r]:
             a.set_xticks([]); a.set_yticks([])
     fig.tight_layout()
-    fig.savefig(os.path.join(SORTIE, "gaussien_exemples.png"), dpi=120)
+    fig.savefig(chemin_sortie("controles", "gaussien_exemples.png"), dpi=120)
     plt.close(fig)
-    print("figures :", os.path.join(SORTIE, "gaussien_psnr_sigma.png"), "et gaussien_exemples.png")
+    print("figures :", chemin_sortie("controles", "gaussien_psnr_sigma.png"), "et gaussien_exemples.png")
 
 
 # --- 2 et 3. Entraînement -----------------------------------------------------
@@ -285,9 +291,9 @@ def entrainer(args):
     train, val, _ = charger_donnees(args.donnees)
     val_v, val_p = jeu_validation(val, T, mode)
 
-    model = StackCNN(n_frames=n_frames, rngs=nnx.Rngs(0))
+    model = MODELES[args.modele](n_frames=n_frames, rngs=nnx.Rngs(0))
     opt, pas = faire_optimiseur(model, args.lr, iters), faire_pas(args.perte)
-    vieillissement = degrade if mode == "gaussien" else random_film
+    vieillissement = degrade if mode == "gaussien" else random_film_mixte if args.mixte else random_film
 
     @jax.jit
     def tirer_lot(key):
@@ -295,7 +301,7 @@ def entrainer(args):
         propre = get_batch(k1, train, B=args.lot, T=T)
         return vieillissement(k2, propre), propre
 
-    nom = f"{mode}_{n_frames}img" + ("" if args.perte == "l1" else f"_{args.perte}") + suffixe(args)
+    nom = mode + ("" if args.modele == "stack" else f"_{args.modele}") + f"_{n_frames}img" + ("_mixte" if args.mixte else "") + ("" if args.perte == "l1" else f"_{args.perte}") + suffixe(args)
     os.makedirs(SORTIE, exist_ok=True)
     chemin = os.path.join(SORTIE, nom + ".npz")
     refs = {"entrée": psnr_moyen(val_v[:, T // 2], val_p),
@@ -329,7 +335,8 @@ def entrainer(args):
 
 
 def tracer_courbes(nom, hist, refs):
-    with open(os.path.join(SORTIE, nom + "_courbes.json"), "w") as f:
+    dossier = "controles" if nom.startswith("gaussien") else "entrainements"
+    with open(chemin_sortie(dossier, nom + "_courbes.json"), "w") as f:
         json.dump({"historique": hist, "references": refs}, f, ensure_ascii=False)
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -343,7 +350,7 @@ def tracer_courbes(nom, hist, refs):
     ax[1].set(xlabel="itération", title="PSNR de validation (dB)")
     ax[1].legend(fontsize=8)
     fig.tight_layout()
-    fig.savefig(os.path.join(SORTIE, nom + "_courbes.png"), dpi=120)
+    fig.savefig(chemin_sortie(dossier, nom + "_courbes.png"), dpi=120)
     plt.close(fig)
 
 
@@ -358,6 +365,16 @@ def comparer(args):
         if not os.path.exists(chemin):
             raise SystemExit(f"modèle absent : lancer d'abord « python entrainement.py film --n-frames {n}{option} »")
         modeles[f"CNN {n} image" + "s" * (n > 1)] = charger(chemin)
+
+    if args.modele != "stack" or args.mixte:               # modèle de plus, et fichiers de sortie à part
+        n = args.n_frames or T_FILM
+        etiquette = ("" if args.modele == "stack" else f"_{args.modele}") + f"_{n}img" + "_mixte" * args.mixte
+        option = f" --n-frames {n}" + " --mixte" * args.mixte + option
+        chemin = os.path.join(SORTIE, f"film{etiquette}{suf}.npz")
+        if not os.path.exists(chemin):
+            raise SystemExit(f"modèle absent : lancer d'abord « python entrainement.py film --modele {args.modele}{option} »")
+        modeles[f"CNN {etiquette[1:].replace('_', ' ')}"] = charger(chemin)
+        suf = f"{etiquette}{suf}"
 
     train, val, test = charger_donnees(args.donnees)
     _, k_acp, _, k_test = jax.random.split(jax.random.PRNGKey(0), 4)
@@ -409,9 +426,9 @@ def comparer(args):
                 f"{res['CNN 9 images'][n][0] - res['CNN 1 image'][n][0]:+.2f}" for n in noms) + " | | |")
     tableau = "\n".join(lignes)
     print(tableau)
-    with open(os.path.join(SORTIE, f"comparaison{suf}.md"), "w") as f:
+    with open(chemin_sortie("comparaisons", f"comparaison{suf}.md"), "w") as f:
         f.write(tableau + "\n")
-    with open(os.path.join(SORTIE, f"comparaison{suf}.json"), "w") as f:
+    with open(chemin_sortie("comparaisons", f"comparaison{suf}.json"), "w") as f:
         json.dump(res, f, ensure_ascii=False, indent=1)
 
     # Figure : vieilli / médiane / CNN / propre (dernier scénario = 'Tous défauts')
@@ -431,8 +448,8 @@ def comparer(args):
             if r == 0:
                 ax[r, c].set_title(m.split(" (")[0], fontsize=9)
     fig.tight_layout()
-    fig.savefig(os.path.join(SORTIE, f"comparaison_exemples{suf}.png"), dpi=120)
-    print("résultats :", SORTIE)
+    fig.savefig(chemin_sortie("comparaisons", f"comparaison_exemples{suf}.png"), dpi=120)
+    print("résultats :", os.path.join(SORTIE, "comparaisons"))
 
 
 if __name__ == "__main__":
@@ -444,10 +461,20 @@ if __name__ == "__main__":
     a.add_argument("--lr", type=float, default=1e-3)
     a.add_argument("--perte", choices=list(PERTES), default="l1")
     a.add_argument("--valider-tous-les", type=int, default=500)
+    a.add_argument("--modele", choices=list(MODELES), default="stack",
+                   help="« lumi » : 9 images pour la luminosité, 1 pour la correction locale "
+                        "(« film » ; avec « comparer », l'ajoute au tableau)")
+    a.add_argument("--mixte", action="store_true",
+                   help="ajoute 10 %% de séquences intactes et 20 %% de peu abîmées à l'apprentissage "
+                        "(« film » ; avec « comparer », ajoute ce modèle au tableau)")
     a.add_argument("--donnees", choices=["synthetique", "davis"], default="synthetique",
                    help="vidéos utilisées, pour « film » et « comparer » seulement")
     args = a.parse_args()
     if args.donnees != "synthetique" and args.commande not in ("film", "comparer"):
         a.error("--donnees davis n'est prévu que pour « film » et « comparer »")
+    if args.mixte and args.commande not in ("film", "comparer"):
+        a.error("--mixte n'est prévu que pour « film » et « comparer »")
+    if args.modele != "stack" and args.commande not in ("film", "comparer"):
+        a.error("--modele n'est prévu que pour « film » et « comparer »")
     {"surapprentissage": surapprentissage, "gaussien": entrainer,
      "analyse-gaussien": analyse_gaussien, "film": entrainer, "comparer": comparer}[args.commande](args)

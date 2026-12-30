@@ -49,7 +49,7 @@ Avec tous les défauts, le SSIM passe de 0,623 à **0,960**, contre 0,732 pour l
 
 - **Tremblement :** le gain est quasi nul (+0,02 dB). La position d'origine est très difficile à retrouver, et un petit décalage suffit à faire chuter le PSNR. C'est probablement ce qui limite le score « tous défauts ».
 - **Apport des 9 images :** il est faible (+0,51 dB), et négatif sur les poussières, les rayures et le flou isolés. Le guide prévoyait au contraire un gain fort sur les poussières.
-- **Artefacts :** `comparaison_exemples.png` montre par exemple une tache fantôme (3ᵉ ligne).
+- **Artefacts :** `comparaisons/comparaison_exemples.png` montre par exemple une tache fantôme (3ᵉ ligne).
 
 ## 4. Limites de ces résultats
 
