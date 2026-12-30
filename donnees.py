@@ -1,6 +1,7 @@
 import os
 import jax, jax.numpy as jnp
 from degrade_film import degrade_film
+from defauts_reels import ajouter_defauts_reels
 
 DOSSIER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos_synthetiques")
 
@@ -73,13 +74,15 @@ P_INTACTE = 0.10      # part des séquences laissées intactes
 P_LEGERE = 0.20       # part des séquences peu abîmées
 
 
-def random_film_mixte(key, x, p_intacte=P_INTACTE, p_legere=P_LEGERE):
+def random_film_mixte(key, x, p_intacte=P_INTACTE, p_legere=P_LEGERE, realiste=False):
     """Comme random_film, avec des séquences intactes ou peu abîmées, pour que le modèle apprenne
     à ne pas toucher ce qui va bien. Intensités tirées par séquence (et non par lot) :
     - intacte : aucun défaut, entrée = cible ;
     - peu abîmée : chaque défaut n'est gardé qu'avec une probabilité 0,4, et tous sont atténués
       d'un même facteur tiré dans [0,2 ; 1] ;
     - les autres : mêmes plages que random_film.
+    realiste (booléen Python) : ajoute les défauts de defauts_reels.py (gros grain, plaques,
+    traînées, compression), et ne garde le grain fin de degrade_film qu'une fois sur deux.
     Pour l'apprentissage seulement : validation et test gardent random_film."""
     def une(cle, seq):
         k = jax.random.split(cle, 13)
@@ -88,17 +91,25 @@ def random_film_mixte(key, x, p_intacte=P_INTACTE, p_legere=P_LEGERE):
         garde = jax.random.bernoulli(k[10], 0.4, (7,)) * u(11, 0.2, 1.0)
         # un facteur par défaut : saleté, grain, scintillement, rayures, tremblement, flou, vignettage
         f = jnp.where(tirage < p_intacte, 0.0, jnp.where(tirage < p_intacte + p_legere, garde, 1.0))
-        return degrade_film(k[0], seq[None],
-                            p_dust=f[0] * u(1, 0.0, 1e-3),
-                            dust_size=u(2, 0.7, 2.5),
-                            p_hair=f[0] * u(3, 0.0, 0.1),
-                            grain=f[1] * u(4, 0.0, 0.1),
-                            flicker=f[2] * u(5, 0.0, 0.15),
-                            p_scratch=f[3] * u(6, 0.0, 0.7),
-                            max_shift=f[4] * u(7, 0.0, 2.0),
-                            blur=f[5] * u(8, 0.0, 1.2),
-                            vignette=f[6] * 0.2,           # 0,2 : valeur par défaut de degrade_film
-                            recentrer=True)[0]
+        if realiste:
+            kr = jax.random.split(jax.random.fold_in(cle, 99), 3)
+            f = f.at[1].multiply(jax.random.bernoulli(kr[0], 0.5))
+        y = degrade_film(k[0], seq[None],
+                         p_dust=f[0] * u(1, 0.0, 1e-3),
+                         dust_size=u(2, 0.7, 2.5),
+                         p_hair=f[0] * u(3, 0.0, 0.1),
+                         grain=f[1] * u(4, 0.0, 0.1),
+                         flicker=f[2] * u(5, 0.0, 0.15),
+                         p_scratch=f[3] * u(6, 0.0, 0.7),
+                         max_shift=f[4] * u(7, 0.0, 2.0),
+                         blur=f[5] * u(8, 0.0, 1.2),
+                         vignette=f[6] * 0.2,           # 0,2 : valeur par défaut de degrade_film
+                         recentrer=True)[0]
+        if realiste:
+            poids = jnp.where(tirage < p_intacte, 0.0, jnp.where(
+                tirage < p_intacte + p_legere, jax.random.uniform(kr[1], minval=0.1, maxval=0.5), 1.0))
+            y = ajouter_defauts_reels(kr[2], y, poids)
+        return y
     return jax.vmap(une)(jax.random.split(key, len(x)), x)
 
 

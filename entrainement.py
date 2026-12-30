@@ -15,6 +15,7 @@ Dans resultats_semaine3/ : modèles .npz à la racine, surapprentissage et gauss
 courbes des modèles « film » dans entrainements/, tableaux et figures de « comparer » dans comparaisons/.
 """
 import argparse, json, os, time
+from functools import partial
 import numpy as np
 import jax, jax.numpy as jnp
 import optax
@@ -291,9 +292,26 @@ def entrainer(args):
     train, val, _ = charger_donnees(args.donnees)
     val_v, val_p = jeu_validation(val, T, mode)
 
+    val_r = None
+    if args.realiste:                                      # validation : aussi avec défauts réalistes
+        f = jax.jit(lambda k, x: random_film_mixte(k, x, 0.0, 0.0, realiste=True))
+        val_rp = val_p[::3]                                # un tiers : validation deux fois moins longue
+        val_r = jnp.concatenate([f(jax.random.fold_in(jax.random.PRNGKey(7), i), val_rp[i:i + 8])
+                                 for i in range(0, len(val_rp), 8)])      # par 8 : mémoire
+
     model = MODELES[args.modele](n_frames=n_frames, rngs=nnx.Rngs(0))
+    if args.depart:
+        depart = charger(args.depart)
+        if dict(depart.config) == dict(model.config):
+            model = depart
+        elif hasattr(model, "partir_de"):
+            model.partir_de(depart)
+        else:
+            raise SystemExit("--depart : ce modèle ne peut pas reprendre ces poids")
+        print("poids de départ :", args.depart)
     opt, pas = faire_optimiseur(model, args.lr, iters), faire_pas(args.perte)
-    vieillissement = degrade if mode == "gaussien" else random_film_mixte if args.mixte else random_film
+    vieillissement = (degrade if mode == "gaussien" else partial(random_film_mixte, realiste=True) if args.realiste
+                      else random_film_mixte if args.mixte else random_film)
 
     @jax.jit
     def tirer_lot(key):
@@ -301,7 +319,7 @@ def entrainer(args):
         propre = get_batch(k1, train, B=args.lot, T=T)
         return vieillissement(k2, propre), propre
 
-    nom = mode + ("" if args.modele == "stack" else f"_{args.modele}") + f"_{n_frames}img" + ("_mixte" if args.mixte else "") + ("" if args.perte == "l1" else f"_{args.perte}") + suffixe(args)
+    nom = mode + ("" if args.modele == "stack" else f"_{args.modele}") + f"_{n_frames}img" + ("_realiste" if args.realiste else "_mixte" if args.mixte else "") + ("" if args.perte == "l1" else f"_{args.perte}") + suffixe(args)
     os.makedirs(SORTIE, exist_ok=True)
     chemin = os.path.join(SORTIE, nom + ".npz")
     refs = {"entrée": psnr_moyen(val_v[:, T // 2], val_p),
@@ -321,14 +339,17 @@ def entrainer(args):
             perte, p = float(jnp.stack(cumul).mean()), psnr_modele(model, val_v, val_p)
             if not np.isfinite(perte):
                 raise SystemExit("perte non finie : réduire --lr")
-            cumul = []
+            cumul, detail = [], ""
+            if val_r is not None:                          # on garde le meilleur compromis
+                pr = psnr_modele(model, val_r, val_rp)
+                detail, p = f" (ancienne {p:.2f}, réaliste {pr:.2f})", (p + pr) / 2
             hist.append((i, perte, p))
             marque = ""
             if p > meilleur:
                 meilleur, marque = p, "  <- meilleur, sauvegardé"
                 sauver(chemin, model)
             ecoule = time.perf_counter() - t0
-            print(f"it {i:6d} | perte {perte:.5f} | val {p:.2f} dB | {ecoule / 60:.1f} min, "
+            print(f"it {i:6d} | perte {perte:.5f} | val {p:.2f} dB{detail} | {ecoule / 60:.1f} min, "
                   f"reste ~{ecoule / i * (iters - i) / 60:.1f} min{marque}", flush=True)
             tracer_courbes(nom, hist, refs)
     print(f"meilleur PSNR de validation : {meilleur:.2f} dB | {chemin}")
@@ -462,11 +483,15 @@ if __name__ == "__main__":
     a.add_argument("--perte", choices=list(PERTES), default="l1")
     a.add_argument("--valider-tous-les", type=int, default=500)
     a.add_argument("--modele", choices=list(MODELES), default="stack",
-                   help="« lumi » : 9 images pour la luminosité, 1 pour la correction locale "
+                   help="« lumi » : 9 images pour la luminosité, 1 pour la correction locale ; « recal » : "
+                        "lumi + 4 voisines recalées "
                         "(« film » ; avec « comparer », l'ajoute au tableau)")
     a.add_argument("--mixte", action="store_true",
                    help="ajoute 10 %% de séquences intactes et 20 %% de peu abîmées à l'apprentissage "
                         "(« film » ; avec « comparer », ajoute ce modèle au tableau)")
+    a.add_argument("--realiste", action="store_true",
+                   help="« film » : comme --mixte, avec en plus gros grain, plaques, traînées et compression")
+    a.add_argument("--depart", help="« film » : modèle .npz dont on reprend les poids")
     a.add_argument("--donnees", choices=["synthetique", "davis"], default="synthetique",
                    help="vidéos utilisées, pour « film » et « comparer » seulement")
     args = a.parse_args()
@@ -474,6 +499,8 @@ if __name__ == "__main__":
         a.error("--donnees davis n'est prévu que pour « film » et « comparer »")
     if args.mixte and args.commande not in ("film", "comparer"):
         a.error("--mixte n'est prévu que pour « film » et « comparer »")
+    if (args.realiste or args.depart) and args.commande != "film":
+        a.error("--realiste et --depart ne sont prévus que pour « film »")
     if args.modele != "stack" and args.commande not in ("film", "comparer"):
         a.error("--modele n'est prévu que pour « film » et « comparer »")
     {"surapprentissage": surapprentissage, "gaussien": entrainer,

@@ -1,0 +1,8 @@
+poids de départ : resultats_semaine3/film_lumi_9img_mixte_recentre_davis.npz
+film_recal_9img_realiste_recentre_davis : 226916 paramètres, 1000 itérations, lots de 16
+validation, références : entrée 23.06 dB | filtre gaussien 23.38 dB | médiane 20.36 dB
+it    250 | perte 0.03296 | val 27.11 dB (ancienne 27.42, réaliste 26.79) | 7.5 min, reste ~22.6 min  <- meilleur, sauvegardé
+it    500 | perte 0.03216 | val 27.10 dB (ancienne 27.44, réaliste 26.76) | 14.8 min, reste ~14.8 min
+it    750 | perte 0.03161 | val 27.09 dB (ancienne 27.42, réaliste 26.76) | 22.1 min, reste ~7.4 min
+it   1000 | perte 0.03171 | val 27.22 dB (ancienne 27.55, réaliste 26.89) | 31.3 min, reste ~0.0 min  <- meilleur, sauvegardé
+meilleur PSNR de validation : 27.22 dB | /home/mattis/M2/ResNeurMode/Projet/resultats_semaine3/film_recal_9img_realiste_recentre_davis.npz
